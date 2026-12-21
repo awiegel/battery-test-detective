@@ -1,0 +1,32 @@
+[
+    {
+        "time_column_name": "Zeit",
+        "current_column_name": "Strom",
+        "voltage_column_name": "Spannung",
+        "skip_rows": [
+            1
+        ]
+    },
+    {
+        "time_column_name": "Date_Time",
+        "current_column_name": "Current (A)",
+        "voltage_column_name": "Voltage (V)"
+    },
+    {
+        "time_column_name": "Zeit##T",
+        "current_column_name": "Strom#A#D",
+        "voltage_column_name": "Spannung#V#D",
+        "optional": [
+            {
+                "column_name": "Energie#Wh#D",
+                "display_name": "Energy",
+                "unit": "Wh"
+            },
+            {
+                "column_name": "Temp7#TBAC1#D",
+                "display_name": "Temperature",
+                "unit": "°C"
+            }
+        ]
+    }
+]

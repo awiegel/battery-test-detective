@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Pulse",
+    "pattern": "P ((CC{time.duration < max_pulse_length} (CV)? | CV{time.duration < max_pulse_length}) P)+",
+    "precondition": "(P)? CC{voltage.start < voltage.end} CV (P)? CC{voltage.start > voltage.end} CV",
+    "variables": {
+      "max_pulse_length": 60
+    },
+    "objective": "Resistance"
+  },
+  {
+    "name": "Capacity",
+    "pattern": "CC{voltage.end > voltage_global_max} (P)? CV (P)? CC{voltage.end < voltage_global_min}",
+    "objective": "Capacity"
+  }
+]

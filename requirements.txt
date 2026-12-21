@@ -1,0 +1,14 @@
+numpy
+matplotlib
+pandas
+pandas-stubs
+scipy
+pylint
+black
+isort
+mypy
+dataclasses-json
+sphinx
+sphinx-rtd-theme
+myst-parser
+numba==0.58.0

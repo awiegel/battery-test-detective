@@ -1,0 +1,66 @@
+stages:
+ - pre
+ - analysis
+ - test
+ - deploy
+
+
+default:
+  image: battery-test-detective-image
+
+
+
+numba-install:
+  stage: pre
+  needs: []
+  script: python -m src.numba_optimized_generator
+  artifacts:
+    paths:
+      - src/numba_optimized.so
+
+
+code-format:
+  stage: analysis
+  image: pyfound/black:latest
+  needs: []
+  script: black --check .
+
+type-checking:
+  stage: analysis
+  needs: []
+  before_script:
+    - stubgen src/numba_optimized_generator.py -o .
+    - mv src/numba_optimized_generator.pyi src/numba_optimized.pyi
+  script: mypy src config tests --check-untyped-defs
+
+static-analysis:
+  stage: analysis
+  needs: ["numba-install"]
+  script: pylint src config tests
+
+
+unit-test:
+  stage: test
+  needs: ["numba-install"]
+  script: python -m unittest discover -s tests
+
+run:
+  stage: test
+  needs: ["numba-install"]
+  script: python -m src.battery_test_detective --path="data/thesis/TS013214.csv" --hide_plot
+  artifacts:
+    paths:
+      - artifacts
+
+
+pages:
+  stage: deploy
+  script:
+    - sphinx-apidoc -o docs .
+    - sphinx-build -b html docs public
+    - cp -r images public/images
+  artifacts:
+    paths:
+      - public
+  only:
+    - main
