@@ -4,6 +4,8 @@
 
 Development of Fully Automated Evaluation Algorithms for Lithium-Ion Battery Tests
 
+This project was created in 2023 as part of my master's thesis.
+
 ---
 
 ## Table of Contents
@@ -11,6 +13,7 @@ Development of Fully Automated Evaluation Algorithms for Lithium-Ion Battery Tes
 - [Functionality](#functionality)
 - [Installation](#installation)
 - [Usage](#usage)
+- [Performance](#performance)
 - [Known Challenges](#known-challenges)
 - [Useful Commands](#useful-commands)
 
@@ -32,9 +35,10 @@ For this, it goes through three primary stages:
 
 ## Installation
 
-To install this framework, clone the directory and install all the required dependencies.
-All dependencies are also included in `requirements.txt` and can be installed by \
-`pip install -r requirements.txt`.
+To install this framework, clone the repository and install all the required dependencies with [uv](https://docs.astral.sh/uv/): \
+`uv sync`
+
+The framework requires Python 3.11 or newer. Dependencies are defined in `pyproject.toml` and locked in `uv.lock`. Use `uv sync --frozen` to install exactly the locked versions. The optional Sphinx documentation tools are in the `docs` group (`uv sync --group docs`).
 
 ---
 
@@ -51,29 +55,29 @@ To use this framework as a command-line tool, use the following command: \
 In the following, all available arguments are listed:
 
 - Required:
-  - `--path=file`: Path to the directory containing the battery test data.
+  - `--path=file`: Path to the data file (`.csv` or `.mat`).
 - Optional:
-  - `--optional_data`: Also read optional data if specified in data_profiles.json.
+  - `--optional-data`: Also read optional data if specified in data_profiles.json.
   - `--smoothing=size`: Size to smooth the data with, 0 for no smoothing.
   - `--timestamp`: Display time as a timestamp instead of seconds.
-  - `--no_log`: Do not log information, only warnings and errors.
-  - `--log_path=file`: Path to the log file.
-  - `--no_output_phases`: Do not output the phases.
-  - `--no_output_tests`: Do not output the tests.
-  - `--no_plot`: Do not plot at all.
-  - `--no_plot_phases`: Do not plot the phases.
-  - `--no_plot_tests`: Do not plot the tests.
-  - `--no_plot_test_evaluation`: Do not plot the evaluation of tests.
-  - `--plot_path=file`: Path to the plot file.
-  - `--plot_dimension=dimensions`: Plot dimensions as a tuple of two values (width, height) without parentheses.
-  - `--hide_plot`: Do not show the plot.
-  - `--filter_name=phase`: Filter the phases by name ("P", "CC", "CV", "CP", "Unknown").
-  - `--filter_short=time`: Filter the phases by time.
-  - `--filter_quality=threshold`: Filter the phases by quality (threshold).
-  - `--filter_dataset=range`: Filter the dataset by indices (start, end) without parentheses.
-  - `--interpret_phase_quality`: Interpret the quality of phases.
-  - `--phase_quality_skip_mapping`: Skip the mapping of the phase quality to different levels.
-  - `--interpret_test_context`: Interpret the context of tests.
+  - `--no-log`: Do not log information, only warnings and errors.
+  - `--log-path=file`: Path to the log file.
+  - `--no-output-phases`: Do not output the phases.
+  - `--no-output-tests`: Do not output the tests.
+  - `--no-plot`: Do not plot at all.
+  - `--no-plot-phases`: Do not plot the phases.
+  - `--no-plot-tests`: Do not plot the tests.
+  - `--no-plot-test-evaluation`: Do not plot the evaluation of tests.
+  - `--plot-path=file`: Path to the plot file.
+  - `--plot-dimension=dimensions`: Plot dimensions as a tuple of two values (width, height) without parentheses.
+  - `--hide-plot`: Do not show the plot.
+  - `--filter-name=phase`: Filter the phases by name ("P", "CC", "CV", "CP", "Unknown").
+  - `--filter-short=time`: Filter the phases by time.
+  - `--filter-quality=threshold`: Filter the phases by quality (threshold).
+  - `--filter-dataset=range`: Filter the dataset by indices (start, end) without parentheses.
+  - `--interpret-phase-quality`: Interpret the quality of phases.
+  - `--phase-quality-skip-mapping`: Skip the mapping of the phase quality to different levels.
+  - `--interpret-test-context`: Interpret the context of tests.
 
 Arguments can be found by using the `--help` argument.
 
@@ -82,7 +86,7 @@ Arguments can be found by using the `--help` argument.
 In the `config` folder, all configuration files are stored.
 There are two important configuration files: one for reading the different datasets and one for test recognition.
 
-To dynamically read datasets with different formats and headers, the corresponding profile of the dataset has to be added to the `config/dataset_profiles.json` file.
+To dynamically read datasets with different formats and headers, the corresponding profile of the dataset has to be added to the `config/data_profiles.json` file.
 A profile for a specific dataset consists of the following attributes:
 
 - Required:
@@ -118,7 +122,7 @@ For example, a profile for a dataset could look like this:
 }
 ```
 
-To recognize the different tests, the corresponding profile of the test has to be added to the `config/test_profiles.json` file.
+To recognize the different tests, the corresponding profile of the test has to be added to the `config/test_configs.json` file.
 A profile for a specific test consists of the following attributes:
 
 - Required:
@@ -127,7 +131,7 @@ A profile for a specific test consists of the following attributes:
 - Optional:
   - `precondition`: The precondition that has to be fulfilled to recognize the test. Not part of the solution space.
   - `variables`: A list of variables that can be used inside the pattern and precondition. Each entry consists of a name and a value. Arrays are also supported.
-  - `objective`: The objective of the test. It needs to exist in the `config/objectives` folder, and the name of the objective has to match. To generate a new objective, move to the `config/objectives/config_generator` folder and run `python -m objective_generator --name=name --unit=unit`. For example, to generate a new objective to calculate the capacity, use `python -m objective_generator --name=capacity --unit=Ah`. This generates a new Python template in the `config/objectives` folder. The template has to be filled with the corresponding calculation. Multiple objectives can be specified for a test by using a list of objectives.
+  - `objective`: The objective of the test. It needs to exist in the `config/objectives` folder, and the name of the objective has to match. To generate a new objective, move to the `config/objectives/objective_generator` folder and run `python -m objective_generator --name=name --unit=unit`. For example, to generate a new objective to calculate the capacity, use `python -m objective_generator --name=capacity --unit=Ah`. This generates a new Python template in the `config/objectives` folder. The template has to be filled with the corresponding calculation. Multiple objectives can be specified for a test by using a list of objectives.
 
 Test recognition is based on a pattern that works similarly to regular expression.
 The precondition is also based on a pattern and works the same way as the test pattern, only that it is not contained in the solution space and only has to be true to check for the actual pattern.
@@ -183,6 +187,19 @@ The pattern itself represents a pulse test with different pulses and a maximum p
 
 ---
 
+## Performance
+
+The performance-critical helper functions (for example, peak-to-peak range, standard deviation, signal-to-noise ratio, phase classification, and phase guessing) are located in `src/kernels.py`. They are compiled with [Numba](https://numba.pydata.org/) just-in-time (JIT) using `@njit(cache=True)`:
+
+- **No separate build step:** The functions are compiled on their first call. There is no ahead-of-time (AOT) generator to run.
+- **Cache:** The compiled code is cached by Numba next to the source files (in `__pycache__`), so later runs skip the compilation. Changing `src/kernels.py` triggers a recompilation.
+- **First run:** The first run on a fresh checkout is therefore slower than the following runs.
+- **Floating-point mode:** The functions `kernel_ptp_1d` and `kernel_ptp_2d` use `fastmath=True`, which allows the compiler to reorder floating-point operations. Their results may differ from a strict IEEE evaluation in the last digits.
+
+Numba is a regular dependency defined in `pyproject.toml`, so `uv sync` installs it.
+
+---
+
 ## Known Challenges
 
 The framework is complete as it can analyze base phases, recognize tests, and evaluate those tests.
@@ -204,22 +221,22 @@ However, there are still some challenges that need to be addressed in the future
 
 ## Useful Commands
 
-- **Pylint:** To execute the static code analysis tool pylint, use the following command: \
-  `pylint src config tests`
+- **Ruff (format):** To check formatting, use the following command: \
+  `uv run ruff format --check .` (apply with `uv run ruff format .`)
+
+- **Ruff (lint):** To execute the linter, use the following command: \
+  `uv run ruff check .` (apply safe fixes with `uv run ruff check --fix .`)
 
 - **Mypy:** To execute the static type checker mypy, use the following command: \
-  `mypy src config tests --check-untyped-defs`
+  `uv run mypy src config tests --check-untyped-defs`
 
 - **Unit tests:** To execute the unit tests for this framework, use the following command: \
-  `python -m unittest discover -s tests`
-
-- **Numba Compilation (AOT):** To compile the numba-optimized functions ahead of time, use the following command: \
-  `python -m src.numba_optimized_generator`
+  `uv run python -m unittest discover -s tests`
 
 - **Sphinx Documentation:** To rebuild the Sphinx documentation, use the following command: \
-  `sphinx-apidoc -o docs .` \
-  `sphinx-build -b html docs public` \
+  `uv run --group docs sphinx-apidoc -o docs src` \
+  `uv run --group docs sphinx-build -b html docs public` \
   `cp -r images public/images`
 
-- **Docker:** To build the Docker image, use the following command: \
-  `docker build -t battery-test-detective-image .`
+- **Example run:** The repository contains a small synthetic dataset (`tests/fixtures/synthetic_cycle.csv`) that is used by the CI. To run the framework on it, use the following command: \
+  `uv run python -m src.battery_test_detective --path=tests/fixtures/synthetic_cycle.csv --hide-plot`

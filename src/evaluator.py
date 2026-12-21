@@ -47,7 +47,7 @@ class TestEvaluator:
 
         return objective_class
 
-    def calculate_objectives(  # pylint: disable=W9015 # parameter is in documentation.
+    def calculate_objectives(
         self, objective: Union[str, List[str]], test_phases: List[List[Phase]]
     ) -> List[List[Optional[Objective]]]:
         """Calculates the objective value.

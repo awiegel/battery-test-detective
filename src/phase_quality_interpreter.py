@@ -2,11 +2,11 @@
 
 from typing import List
 
-from src.numba_optimized import (  # pylint: disable=E0611 # numba functions are compiled ahead of time and not found by pylint.
-    numba_optimized_snr_db_amplitude,
-    numba_optimized_snr_db_power,
-    numba_optimized_std,
-    numba_optimized_std_2d,
+from src.kernels import (
+    kernel_snr_db_amplitude,
+    kernel_snr_db_power,
+    kernel_std,
+    kernel_std_2d,
 )
 from src.objects.data import Data
 from src.objects.phase import Phase
@@ -48,11 +48,11 @@ class PhaseQualityInterpreter:
         :param Phase phase: The found CC phase.
         """
         signal = phase.current.mean
-        noise: float = numba_optimized_std(
+        noise: float = kernel_std(
             self.data.current, self.data.time, phase.index_start, phase.index_end
         )
 
-        snr: float = numba_optimized_snr_db_amplitude(signal, noise)
+        snr: float = kernel_snr_db_amplitude(signal, noise)
         self._store_snr_in_phase(snr, phase)
 
     def _interpret_cv_phase(self, phase: Phase) -> None:
@@ -62,11 +62,11 @@ class PhaseQualityInterpreter:
         :param Phase phase: The found CV phase.
         """
         signal: float = phase.voltage.mean
-        noise: float = numba_optimized_std(
+        noise: float = kernel_std(
             self.data.voltage, self.data.time, phase.index_start, phase.index_end
         )
 
-        snr: float = numba_optimized_snr_db_amplitude(signal, noise)
+        snr: float = kernel_snr_db_amplitude(signal, noise)
         self._store_snr_in_phase(snr, phase)
 
     def _interpret_cp_phase(self, phase: Phase) -> None:
@@ -75,7 +75,7 @@ class PhaseQualityInterpreter:
         :param Phase phase: The found CP phase.
         """
         signal: float = phase.current.mean * phase.voltage.mean
-        noise: float = numba_optimized_std_2d(
+        noise: float = kernel_std_2d(
             self.data.current,
             self.data.voltage,
             self.data.time,
@@ -83,7 +83,7 @@ class PhaseQualityInterpreter:
             phase.index_end,
         )
 
-        snr: float = numba_optimized_snr_db_power(signal, noise)
+        snr: float = kernel_snr_db_power(signal, noise)
         self._store_snr_in_phase(snr, phase)
 
     def _interpret_p_phase(self, phase: Phase) -> None:

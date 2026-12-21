@@ -170,6 +170,11 @@ class CsvReader:
                 )
 
     def _load_data_to_numpy(self, data_frame: pd.DataFrame) -> Data:
+        """Converts the processed DataFrame into a Data object of numpy arrays.
+
+        :param pd.DataFrame data_frame: The processed DataFrame with the configured columns.
+        :return Data: An object containing the time, current, voltage, and optional arrays.
+        """
         return Data(
             length=len(data_frame),
             time=data_frame[self.time_column_name].to_numpy(),
@@ -245,9 +250,7 @@ class MatReader:
         """
         return current / 100
 
-    def read_mat(  # pylint: disable=W9019,W9020 # optional parameter may be used in future.
-        self, path: str, _optional: bool = False
-    ) -> Data:
+    def read_mat(self, path: str, _optional: bool = False) -> Data:
         """Reads a MAT file and process the data.
 
         :param str path: The path to the MAT file.

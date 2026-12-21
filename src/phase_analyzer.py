@@ -6,12 +6,12 @@ from typing import List
 
 from scipy.signal import medfilt  # type: ignore
 
-from src.numba_optimized import (  # pylint: disable=E0611 # numba functions are compiled ahead of time and not found by pylint.
-    numba_optimized_get_skip_value,
-    numba_optimized_guess_phase,
-    numba_optimized_is_cc_phase,
-    numba_optimized_is_cp_phase,
-    numba_optimized_is_cv_phase,
+from src.kernels import (
+    kernel_get_skip_value,
+    kernel_guess_phase,
+    kernel_is_cc_phase,
+    kernel_is_cp_phase,
+    kernel_is_cv_phase,
 )
 from src.objects.data import Data
 from src.objects.phase import Phase
@@ -66,20 +66,20 @@ class PhaseAnalyzer:
         :param Data data: The data.
         :return bool: True if new phase has started.
         """
-        skip_value: int = numba_optimized_get_skip_value(
+        skip_value: int = kernel_get_skip_value(
             data.time, phase.start, index, self.unknown_phase_skip_factor
         )
 
         # check for Constant Current (CC) Phase
-        cc_phase_detected: bool = numba_optimized_is_cc_phase(
+        cc_phase_detected: bool = kernel_is_cc_phase(
             data.current, self.cc_threshold, phase.start, index, skip_value
         )
         # check for Constant Voltage (CV) Phase
-        cv_phase_detected: bool = numba_optimized_is_cv_phase(
+        cv_phase_detected: bool = kernel_is_cv_phase(
             data.voltage, self.cv_threshold, phase.start, index, skip_value
         )
         # check for Constant Power (CP) Phase
-        cp_phase_detected: bool = numba_optimized_is_cp_phase(
+        cp_phase_detected: bool = kernel_is_cp_phase(
             data.current,
             data.voltage,
             self.cp_threshold,
@@ -113,7 +113,7 @@ class PhaseAnalyzer:
         :param int index: The current index.
         :param Data data: The data.
         """
-        if not numba_optimized_is_cc_phase(
+        if not kernel_is_cc_phase(
             data.current, self.cc_threshold, phase.start, index, phase.skip_index
         ):
             phase.name = "Unknown"
@@ -125,7 +125,7 @@ class PhaseAnalyzer:
         :param int index: The current index.
         :param Data data: The data.
         """
-        if not numba_optimized_is_cv_phase(
+        if not kernel_is_cv_phase(
             data.voltage, self.cv_threshold, phase.start, index, phase.skip_index
         ):
             phase.name = "Unknown"
@@ -137,7 +137,7 @@ class PhaseAnalyzer:
         :param int index: The current index.
         :param Data data: The data.
         """
-        if not numba_optimized_is_cp_phase(
+        if not kernel_is_cp_phase(
             data.current,
             data.voltage,
             self.cp_threshold,
@@ -154,7 +154,7 @@ class PhaseAnalyzer:
         :param int index: The current index.
         :param Data data: The data.
         """
-        skip_value = numba_optimized_get_skip_value(
+        skip_value = kernel_get_skip_value(
             data.time,
             phase.start,
             index - 1,
@@ -171,7 +171,7 @@ class PhaseAnalyzer:
         )
 
         try:
-            phase.previous = numba_optimized_guess_phase(
+            phase.previous = kernel_guess_phase(
                 current_smooth,
                 self.cc_threshold,
                 voltage_smooth,
@@ -189,7 +189,7 @@ class PhaseAnalyzer:
         except ValueError:
             pass
 
-    def analyze(self, data: Data) -> List[Phase]:  # pylint: disable=R0912
+    def analyze(self, data: Data) -> List[Phase]:
         """Analyzes the data for specific phases.
 
         :param Data data: The data.
@@ -206,48 +206,47 @@ class PhaseAnalyzer:
             if phase.name == "P":
                 if data.current[index] != 0.0:
                     phase.name = "Unknown"
-            else:
-                # Pause (P) Phase - new
-                if data.current[index] == 0.0:
-                    phase.name = "P"
+            # Pause (P) Phase - new
+            elif data.current[index] == 0.0:
+                phase.name = "P"
 
-                    # guess previous unknown phase
-                    if phase.previous == "Unknown":
-                        if phase.error:
-                            phase.previous = "Error"
-                            phase.error = False
-                        else:
-                            skip_value = numba_optimized_get_skip_value(
-                                data.time,
-                                phase.start,
-                                index - 1,
-                                self.unknown_phase_skip_factor,
-                            )
-                            phase.previous = numba_optimized_guess_phase(
-                                data.current,
-                                self.cc_threshold,
-                                data.voltage,
-                                self.cv_threshold,
-                                phase.start,
-                                index,
-                                skip_value,
-                            )
+                # guess previous unknown phase
+                if phase.previous == "Unknown":
+                    if phase.error:
+                        phase.previous = "Error"
+                        phase.error = False
+                    else:
+                        skip_value = kernel_get_skip_value(
+                            data.time,
+                            phase.start,
+                            index - 1,
+                            self.unknown_phase_skip_factor,
+                        )
+                        phase.previous = kernel_guess_phase(
+                            data.current,
+                            self.cc_threshold,
+                            data.voltage,
+                            self.cv_threshold,
+                            phase.start,
+                            index,
+                            skip_value,
+                        )
 
-                # Unknown Phase
-                elif phase.name == "Unknown":
-                    if data.time[index] - data.time[phase.start] < self.min_phase_time:
-                        continue
-                    if not self.check_for_new_phase(phase, index, data):
-                        continue
-                # Constant Current (CC) Phase
-                elif phase.name == "CC":
-                    self.check_for_cc_phase_end(phase, index, data)
-                # Constant Voltage (CV) Phase
-                elif phase.name == "CV":
-                    self.check_for_cv_phase_end(phase, index, data)
-                # Constant Power (CP) Phase
-                elif phase.name == "CP":
-                    self.check_for_cp_phase_end(phase, index, data)
+            # Unknown Phase
+            elif phase.name == "Unknown":
+                if data.time[index] - data.time[phase.start] < self.min_phase_time:
+                    continue
+                if not self.check_for_new_phase(phase, index, data):
+                    continue
+            # Constant Current (CC) Phase
+            elif phase.name == "CC":
+                self.check_for_cc_phase_end(phase, index, data)
+            # Constant Voltage (CV) Phase
+            elif phase.name == "CV":
+                self.check_for_cv_phase_end(phase, index, data)
+            # Constant Power (CP) Phase
+            elif phase.name == "CP":
+                self.check_for_cp_phase_end(phase, index, data)
 
             if (
                 phase.previous

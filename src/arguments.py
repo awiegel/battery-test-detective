@@ -19,7 +19,7 @@ class ParseArguments:
         parser.add_argument("--path", help="Path to Battery Dataset", required=True)
 
         parser.add_argument(
-            "--optional_data",
+            "--optional-data",
             action="store_true",
             help="Also read optional data if specified in data_profiles.json",
             required=False,
@@ -41,13 +41,13 @@ class ParseArguments:
         )
 
         parser.add_argument(
-            "--no_log",
+            "--no-log",
             action="store_false",
             help="Do not log information, only warnings and errors",
             required=False,
         )
         parser.add_argument(
-            "--log_path",
+            "--log-path",
             type=str,
             default="artifacts/log.log",
             help="Path to the log file",
@@ -55,103 +55,103 @@ class ParseArguments:
         )
 
         parser.add_argument(
-            "--no_output_phases",
+            "--no-output-phases",
             action="store_true",
             help="Do not output the phases",
             required=False,
         )
         parser.add_argument(
-            "--no_output_tests",
+            "--no-output-tests",
             action="store_true",
             help="Do not output the tests",
             required=False,
         )
 
         parser.add_argument(
-            "--no_plot",
+            "--no-plot",
             action="store_true",
             help="Do not plot at all",
             required=False,
         )
         parser.add_argument(
-            "--no_plot_phases",
+            "--no-plot-phases",
             action="store_true",
             help="Do not plot the phases",
             required=False,
         )
         parser.add_argument(
-            "--no_plot_tests",
+            "--no-plot-tests",
             action="store_true",
             help="Do not plot the tests",
             required=False,
         )
         parser.add_argument(
-            "--no_plot_test_evaluation",
+            "--no-plot-test-evaluation",
             action="store_true",
             help="Do not plot the evaluation of tests",
             required=False,
         )
         parser.add_argument(
-            "--plot_path",
+            "--plot-path",
             type=str,
             default="artifacts/plot.png",
             help="Path to the plot file",
             required=False,
         )
         parser.add_argument(
-            "--plot_dimension",
+            "--plot-dimension",
             type=lambda s: tuple(map(float, s.split(","))),
             default=(19.20, 10.80),
             help="Plot dimensions as a tuple of two values (width, height) without parentheses",
             required=False,
         )
         parser.add_argument(
-            "--hide_plot",
+            "--hide-plot",
             action="store_true",
             help="Do not show the plot",
             required=False,
         )
 
         parser.add_argument(
-            "--filter_name",
+            "--filter-name",
             type=str,
             choices=["P", "CC", "CV", "CP", "Unknown"],
             help="Filter the phases by name",
             required=False,
         )
         parser.add_argument(
-            "--filter_short",
+            "--filter-short",
             type=int,
             help="Filter the phases by time",
             required=False,
         )
         parser.add_argument(
-            "--filter_quality",
+            "--filter-quality",
             type=int,
             help="Filter the phases by quality",
             required=False,
         )
         parser.add_argument(
-            "--filter_dataset",
+            "--filter-dataset",
             type=lambda s: tuple(map(int, s.split(","))),
             help="Filter the dataset by indices (start, end) without parentheses",
             required=False,
         )
 
         parser.add_argument(
-            "--interpret_phase_quality",
+            "--interpret-phase-quality",
             action="store_true",
             help="Interpret the quality of phases",
             required=False,
         )
         parser.add_argument(
-            "--phase_quality_skip_mapping",
+            "--phase-quality-skip-mapping",
             action="store_false",
             help="Skip the mapping of the phase quality to different levels",
             required=False,
         )
         parser.add_argument(
-            "--interpret_test_context",
+            "--interpret-test-context",
             action="store_true",
             help="Interpret the context of tests",
             required=False,

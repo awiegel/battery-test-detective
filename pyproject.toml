@@ -1,0 +1,41 @@
+[project]
+name = "battery-test-detective"
+version = "1.0.0"
+description = "Automated evaluation of lithium-ion battery test data."
+requires-python = ">=3.11"
+dependencies = [
+    "dataclasses-json>=0.6.7",
+    "matplotlib>=3.11.2",
+    "numba>=0.68.1",
+    "numpy>=2.4.6",
+    "pandas>=3.1.1",
+    "scipy>=1.17.1",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "PL", "B"]
+ignore = [
+    "E501",    # line length is handled by the formatter
+    "PLR0912", # too-many-branches
+    "PLR0913", # too-many-arguments
+    "PLR0915", # too-many-statements
+    "PLR0917", # too-many-positional-arguments
+    "PLR2004", # magic-value-comparison
+    "PLR1714", # repeated-equality-comparison
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pandas-stubs>=3.1.0.261029",
+    "ruff>=0.17.6",
+]
+docs = [
+    "myst-parser>=5.2.0",
+    "sphinx>=9.0.4",
+    "sphinx-rtd-theme>=3.1.0",
+]

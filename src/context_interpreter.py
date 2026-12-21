@@ -2,9 +2,9 @@
 
 from typing import List
 
+from src.objects.battery_test import Test
 from src.objects.data import Data
 from src.objects.phase import Phase
-from src.objects.test import Test
 
 
 class TestContextInterpreter:

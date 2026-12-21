@@ -10,7 +10,7 @@ from src.objects.phase import Phase
 from src.phase_analyzer import PhaseAnalyzer
 
 
-class TestTestRecognizer(unittest.TestCase):
+class TestPhaseAnalyzer(unittest.TestCase):
     """Test class for analyzing phases.
 
     :param _type_ unittest: TestCase parent class from the unittest module.

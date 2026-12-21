@@ -64,7 +64,7 @@ class TestFilter(unittest.TestCase):
             ),
         ]
         for name, phases, expected_phases in test_list:
-            print(f"{'-'*100}\nFilter by name: {name}\n{'-'*100}")
+            print(f"{'-' * 100}\nFilter by name: {name}\n{'-' * 100}")
             with self.subTest(msg=f"Filter by name: {name}"):
                 filtered_phases: List[Phase] = Filter().filter_phases_by_name(
                     phases, name
@@ -107,7 +107,7 @@ class TestFilter(unittest.TestCase):
             ),
         ]
         for time, phases, expected_phases in test_list:
-            print(f"{'-'*100}\nFilter by seconds: {time}s\n{'-'*100}")
+            print(f"{'-' * 100}\nFilter by seconds: {time}s\n{'-' * 100}")
             with self.subTest(msg=f"Filter by seconds: {time}s"):
                 filtered_phases: List[Phase] = Filter().filter_phases_by_time(
                     phases, time
@@ -174,7 +174,7 @@ class TestFilter(unittest.TestCase):
             ),
         ]
         for quality, expected_phases in test_list:
-            print(f"{'-'*100}\nFilter by quality: {quality}dB\n{'-'*100}")
+            print(f"{'-' * 100}\nFilter by quality: {quality}dB\n{'-' * 100}")
             with self.subTest(msg=f"Filter by quality: {quality}dB"):
                 filtered_phases: List[Phase] = Filter().filter_phases_by_quality(
                     phases, quality

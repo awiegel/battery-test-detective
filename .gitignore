@@ -1,0 +1,11 @@
+*.pyc
+__pycache__/
+*.nbi
+*.nbc
+*.log
+.venv*/
+artifacts
+public
+docs/*
+!docs/conf.py
+!docs/index.rst

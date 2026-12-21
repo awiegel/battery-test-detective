@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  code-format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+
+  type-checking:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          save-cache: false
+      - run: uv sync --frozen
+      - run: uv run mypy src config tests --check-untyped-defs
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          save-cache: false
+      - run: uv sync --frozen --python 3.14
+      - run: uv run python -m unittest discover -s tests
+
+  synthetic-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          save-cache: false
+      - run: uv sync --frozen --python 3.14
+      - name: Run pipeline on synthetic fixture
+        shell: bash
+        run: |
+          set -o pipefail
+          uv run python -m src.battery_test_detective --path=tests/fixtures/synthetic_cycle.csv --hide-plot 2>&1 | tee synthetic_run.log
+      - name: Check recognized tests
+        shell: bash
+        run: |
+          grep -q "Pulse-Tests found 1" synthetic_run.log
+          grep -q "Capacity-Tests found 1" synthetic_run.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: run-artifacts
+          path: artifacts
+          if-no-files-found: ignore
+
+  docs:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          save-cache: false
+      - run: uv sync --frozen --group docs
+      - run: |
+          uv run --group docs sphinx-apidoc -o docs src
+          uv run --group docs sphinx-build -b html docs public
+          cp -r images public/images
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs
+          path: public

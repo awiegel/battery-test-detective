@@ -1,18 +1,30 @@
 """Module for recognizing tests."""
 
+import functools
 import logging
 import re
 from dataclasses import dataclass
+from types import CodeType
 from typing import Dict, List, Optional, Tuple, Union
 
 import numpy as np
 from dataclasses_json import dataclass_json
 
+from src.evaluator import TestEvaluator
+from src.objects.battery_test import Test
 from src.objects.data import Data
 from src.objects.objective import Objective
 from src.objects.phase import Phase
-from src.objects.test import Test
-from src.test_evaluator import TestEvaluator
+
+
+@functools.lru_cache(maxsize=None)
+def _compile_condition(condition: str) -> CodeType:
+    """Compiles a condition string once so repeated evaluations skip parsing.
+
+    :param str condition: The condition-string.
+    :return CodeType: The compiled condition.
+    """
+    return compile(condition, "<condition>", "eval")
 
 
 @dataclass_json
@@ -33,7 +45,7 @@ class TestConfig:
         :param str json_data: The json data as string.
         :return List[TestConfig]: The loaded test configuration.
         """
-        return cls.schema().loads(  # type: ignore # pylint: disable=E1101 # false positive, schema() is added dynamically by dataclass_json decorator.
+        return cls.schema().loads(  # type: ignore
             json_data, many=True
         )
 
@@ -112,7 +124,7 @@ class RegexParser:
         self.current_global_max: float = 0.0
         self.current_global_min: float = 0.0
 
-    def build_regex_and_convert_to_groups(  # pylint: disable=W9015 # parameter is documented.
+    def build_regex_and_convert_to_groups(
         self,
         regex: str,
         phase: Phase,
@@ -156,9 +168,11 @@ class RegexParser:
         pattern: str = r"(\((?:\w+{[^}]+}|\w+)\)|\w+{[^}]+}|\w+)"
         wrapped_string: str = re.sub(
             pattern,
-            lambda match: match.group(0)
-            if match.group(0).startswith("(")
-            else f"({match.group(0)})",
+            lambda match: (
+                match.group(0)
+                if match.group(0).startswith("(")
+                else f"({match.group(0)})"
+            ),
             string,
         )
         return wrapped_string
@@ -257,7 +271,7 @@ class RegexParser:
 
         return (" ".join(alternatives), "!")
 
-    def recursively_process_groups(  # pylint: disable=W9015 # parameter is documented.
+    def recursively_process_groups(
         self,
         groups: List[Tuple[str, str]],
         phase: Phase,
@@ -356,20 +370,14 @@ class RegexParser:
                     condition = condition.replace(variable, str(value))
         return condition
 
-    def _check_if_condition_is_valid(
-        self, condition: str, phase: Phase
-    ) -> (
-        None
-    ):  # pylint: disable=W0613 # argument phase is required here for evaluating the condition.
+    def _check_if_condition_is_valid(self, condition: str, phase: Phase) -> None:
         """Checks if the condition is valid.
 
         :param str condition: The condition-string.
         :param Phase phase: Phase object required for condition evaluation.
         """
         try:
-            eval(  # pylint: disable=W0123 # eval was checked before to avoid harmful code.
-                condition
-            )
+            eval(condition)
         except SyntaxError as exception:
             logging.error(
                 "SyntaxError '%s' at position %d in condition (%s)",
@@ -393,7 +401,7 @@ class RegexParser:
             )
 
 
-class TestRecognizer:  # pylint: disable=R0902 # number of attributes is required here.
+class TestRecognizer:
     """Class for recognizing tests."""
 
     def __init__(self, data: Data) -> None:
@@ -517,9 +525,7 @@ class TestRecognizer:  # pylint: disable=R0902 # number of attributes is require
         if regex_phase.condition is None:
             return True
 
-        return eval(  # pylint: disable=W0123 # eval was checked before to avoid harmful code.
-            regex_phase.condition
-        )
+        return eval(_compile_condition(regex_phase.condition))
 
     @staticmethod
     def __is_unknown_phase(phase_name: str) -> bool:
@@ -560,9 +566,7 @@ class TestRecognizer:  # pylint: disable=R0902 # number of attributes is require
             )
         return result
 
-    def find_next_phase(  # pylint: disable=R0912,R0915
-        self, test_config, phase: Phase, depth: int = 0
-    ) -> FinalTest:
+    def find_next_phase(self, test_config, phase: Phase, depth: int = 0) -> FinalTest:
         """Finds the next phase in the test configuration.
 
         :param _type_ test_config: The current test configuration considering the depth and test index.
@@ -634,43 +638,40 @@ class TestRecognizer:  # pylint: disable=R0902 # number of attributes is require
                 elif len(test_config) == self.test_index[depth].index:
                     self.test_found = True
 
-        else:
-            if (
-                modifier in ("?", "*")
-                or (modifier == "+" and self.test_index[depth].repeats > 0)
-                or self.test_index[-1].modifier in ("?", "*", "+")
-            ):
-                if len(test_config) > self.test_index[depth].index + 1:
-                    if self.test_index[depth - 1].modifier == "!":
-                        depth -= 1
-                        test_config = self.test_config_full[
-                            self.test_index[depth - 1].index
-                        ].sub_test
-                        for t_index in self.test_index[1:depth]:
-                            test_config = test_config[t_index.index].sub_test
-                    self.test_index[depth].index += 1
-                    self.test_index[depth].modifier = test_config[
-                        self.test_index[depth].index
-                    ].modifier
-                    self.test_index[depth].repeats = 0
-                    self.test_index[:] = self.test_index[: depth + 1]
-                    self.optional_phases = self.optional_phases[: depth + 1]
-                    result = self.find_next_phase(test_config, phase, depth)
-                elif (
-                    len(test_config) == self.test_index[depth].index + 1 and depth == 0
+        elif (
+            modifier in ("?", "*")
+            or (modifier == "+" and self.test_index[depth].repeats > 0)
+            or self.test_index[-1].modifier in ("?", "*", "+")
+        ):
+            if len(test_config) > self.test_index[depth].index + 1:
+                if self.test_index[depth - 1].modifier == "!":
+                    depth -= 1
+                    test_config = self.test_config_full[
+                        self.test_index[depth - 1].index
+                    ].sub_test
+                    for t_index in self.test_index[1:depth]:
+                        test_config = test_config[t_index.index].sub_test
+                self.test_index[depth].index += 1
+                self.test_index[depth].modifier = test_config[
+                    self.test_index[depth].index
+                ].modifier
+                self.test_index[depth].repeats = 0
+                self.test_index[:] = self.test_index[: depth + 1]
+                self.optional_phases = self.optional_phases[: depth + 1]
+                result = self.find_next_phase(test_config, phase, depth)
+            elif len(test_config) == self.test_index[depth].index + 1 and depth == 0:
+                self.test_found = True
+                if (
+                    self.test_index[-1].modifier in ("?", "*", "+")
+                    and len(self.optional_phases) > 0
                 ):
-                    self.test_found = True
-                    if (
-                        self.test_index[-1].modifier in ("?", "*", "+")
-                        and len(self.optional_phases) > 0
-                    ):
-                        self.optional_phases = self.optional_phases[:depth] + [
-                            sum(self.optional_phases[depth:], [])
-                        ]
+                    self.optional_phases = self.optional_phases[:depth] + [
+                        sum(self.optional_phases[depth:], [])
+                    ]
 
         return result
 
-    def find_test_phases(  # pylint: disable=R0912,R0915
+    def find_test_phases(
         self,
         phases: List[Phase],
         test_config: List[SubTest],
@@ -794,10 +795,10 @@ class TestRecognizer:  # pylint: disable=R0902 # number of attributes is require
 
         test_phases: List[Test] = []
         for test_config in test_configs:
-            group_phases: List[
-                SubTest
-            ] = self.regex_parser.build_regex_and_convert_to_groups(
-                test_config.pattern, phases[0], test_config.variables
+            group_phases: List[SubTest] = (
+                self.regex_parser.build_regex_and_convert_to_groups(
+                    test_config.pattern, phases[0], test_config.variables
+                )
             )
 
             precondition: Optional[List[SubTest]] = (
@@ -814,10 +815,10 @@ class TestRecognizer:  # pylint: disable=R0902 # number of attributes is require
             )
 
             # Step: Calculate Objectives
-            objectives: List[
-                List[Optional[Objective]]
-            ] = self.test_evaluator.calculate_objectives(
-                test_config.objective, found_test_phases
+            objectives: List[List[Optional[Objective]]] = (
+                self.test_evaluator.calculate_objectives(
+                    test_config.objective, found_test_phases
+                )
             )
 
             test_phases.append(

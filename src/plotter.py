@@ -7,10 +7,11 @@ from typing import List
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt  # type: ignore
+from matplotlib.collections import PolyCollection
 
+from src.objects.battery_test import Test
 from src.objects.data import Data
 from src.objects.phase import Phase
-from src.objects.test import Test
 
 # set the global font size for all text elements
 mpl.rcParams["font.size"] = 12
@@ -69,10 +70,8 @@ class Plotter:
             # skip indices 0 (current - blue) and 3 (voltage - red)
             if index + skip_index in (0, 3):
                 skip_index += 1
-            color = (
-                plt.cm.tab10(  # type: ignore # pylint: disable=E1101 # member exists.
-                    index + skip_index
-                )
+            color = plt.cm.tab10(  # type: ignore
+                index + skip_index
             )
             ax3.set_ylabel(
                 f"{optional_data.display_name} in {optional_data.unit}",
@@ -117,6 +116,9 @@ class Plotter:
             "Unknown": "black",
         }
 
+        # one collection instead of one patch per phase, which is much faster to draw
+        spans: List[List[tuple[float, float]]] = []
+        span_colors: List[str] = []
         for index, phase in enumerate(phases):
             if phase.name != "Unknown":
                 start_time = phase.time.start
@@ -135,8 +137,23 @@ class Plotter:
             if color is None:
                 continue
 
-            # mark the sections with axvspan
-            self.axis.axvspan(start_time, end_time, alpha=0.3, color=color)
+            spans.append(
+                [(start_time, 0), (end_time, 0), (end_time, 1), (start_time, 1)]
+            )
+            span_colors.append(color)
+
+        if spans:
+            # x in data coordinates, y in axes coordinates (full height)
+            self.axis.add_collection(
+                PolyCollection(
+                    spans,
+                    facecolors=span_colors,
+                    edgecolors=span_colors,
+                    alpha=0.3,
+                    transform=self.axis.get_xaxis_transform(),
+                ),
+                autolim=False,
+            )
 
         labels = ["P", "CC", "CV", "CP", "Transition", "Unknown"]
         colors = [
@@ -184,15 +201,29 @@ class Plotter:
             current_hatch = next(hatch_generator)  # Get the next hatch from the cycle
             test_hatches.append(current_hatch * 2)
 
-            for index, test_phase in enumerate(test.phases):
-                self.axis.axvspan(
-                    xmin=test_phase[0].time.start,
-                    xmax=test_phase[-1].time.end,
+            verts = []
+            for test_phase in test.phases:
+                verts.append(
+                    [
+                        (test_phase[0].time.start, 0),
+                        (test_phase[-1].time.end, 0),
+                        (test_phase[-1].time.end, 1),
+                        (test_phase[0].time.start, 1),
+                    ]
+                )
+            self.axis.add_collection(
+                PolyCollection(
+                    verts,
+                    facecolors=mpl.rcParams["patch.facecolor"],
+                    edgecolors="black",
                     alpha=0.1,
                     hatch=current_hatch,
-                    edgecolor="black",
-                )
+                    transform=self.axis.get_xaxis_transform(),
+                ),
+                autolim=False,
+            )
 
+            for index, test_phase in enumerate(test.phases):
                 if not skip_test_evaluation_plot:
                     y_shift: float = 0
                     for objectives in test.objective:

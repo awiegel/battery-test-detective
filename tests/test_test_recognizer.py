@@ -7,7 +7,7 @@ import numpy as np
 
 from src.objects.data import Data
 from src.objects.phase import Phase
-from src.test_recognizer import SubTest, TestRecognizer
+from src.recognizer import SubTest, TestRecognizer
 
 
 class TestTestRecognizer(unittest.TestCase):
@@ -298,12 +298,12 @@ class TestTestRecognizer(unittest.TestCase):
             ),
         ]
         for pattern, phases, expected_phases in phase_pairs:
-            print(f"{'-'*100}\nPattern: {pattern}\n{'-'*100}")
+            print(f"{'-' * 100}\nPattern: {pattern}\n{'-' * 100}")
             with self.subTest(msg=f"Pattern: {pattern}"):
-                group_phases: List[
-                    SubTest
-                ] = self.test_recognizer.regex_parser.build_regex_and_convert_to_groups(
-                    pattern, cc_phase
+                group_phases: List[SubTest] = (
+                    self.test_recognizer.regex_parser.build_regex_and_convert_to_groups(
+                        pattern, cc_phase
+                    )
                 )
 
                 found_phases: List[List[Phase]] = self.test_recognizer.find_test_phases(

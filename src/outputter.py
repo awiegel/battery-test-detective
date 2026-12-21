@@ -1,12 +1,56 @@
 """Module for outputting phases and tests."""
 
+import functools
 import logging
 from typing import Any, List, Tuple
 
 import pandas as pd
 
+from src.objects.battery_test import Test
 from src.objects.phase import Phase
-from src.objects.test import Test
+
+
+@functools.lru_cache(maxsize=None)
+def _build_header(
+    has_quality: bool, has_level: bool, optional_names: Tuple[str, ...]
+) -> pd.MultiIndex:
+    """Builds the multi-level header for a phase table. Cached, since most tables share a layout.
+
+    :param bool has_quality: If the phase has a quality entry.
+    :param bool has_level: If the quality entry has a level.
+    :param Tuple[str, ...] optional_names: The names of the optional entries.
+    :return pd.MultiIndex: The header for the phase data.
+    """
+    multilevel_header: List[Tuple[str, str]] = [
+        ("name", "name"),
+        ("index", "start"),
+        ("index", "end"),
+        ("time", "start"),
+        ("time", "end"),
+        ("time", "duration"),
+        ("current", "start"),
+        ("current", "end"),
+        ("current", "mean"),
+        ("current", "delta"),
+        ("voltage", "start"),
+        ("voltage", "end"),
+        ("voltage", "mean"),
+        ("voltage", "delta"),
+    ]
+    if has_quality:
+        multilevel_header.extend([("quality", "raw")])
+        if has_level:
+            multilevel_header.extend([("quality", "level")])
+    for name in optional_names:
+        multilevel_header.extend(
+            [
+                (name, "start"),
+                (name, "end"),
+                (name, "mean"),
+                (name, "delta"),
+            ]
+        )
+    return pd.MultiIndex.from_tuples(multilevel_header)
 
 
 class Outputter:
@@ -25,43 +69,18 @@ class Outputter:
         :param Phase phase: The phase to be outputted.
         :return pd.MultiIndex: The header for the phase data.
         """
-        multilevel_header: List[Tuple[str, str]] = [
-            ("name", "name"),
-            ("index", "start"),
-            ("index", "end"),
-            ("time", "start"),
-            ("time", "end"),
-            ("time", "duration"),
-            ("current", "start"),
-            ("current", "end"),
-            ("current", "mean"),
-            ("current", "delta"),
-            ("voltage", "start"),
-            ("voltage", "end"),
-            ("voltage", "mean"),
-            ("voltage", "delta"),
-        ]
-        if phase.quality is not None:
-            multilevel_header.extend([("quality", "raw")])
-            if phase.quality.level is not None:
-                multilevel_header.extend([("quality", "level")])
-        for optional in phase.optional:
-            multilevel_header.extend(
-                [
-                    (optional[0], "start"),
-                    (optional[0], "end"),
-                    (optional[0], "mean"),
-                    (optional[0], "delta"),
-                ]
-            )
-        return pd.MultiIndex.from_tuples(multilevel_header)
+        has_quality: bool = phase.quality is not None
+        has_level: bool = has_quality and phase.quality.level is not None  # type: ignore[union-attr]
+        optional_names: Tuple[str, ...] = tuple(
+            optional[0] for optional in phase.optional
+        )
+        return _build_header(has_quality, has_level, optional_names)
 
     def _generate_phase_data(self, phase: Phase) -> List[Any]:
         """Generates the phase data as a list.
 
         :param Phase phase: The phase to be outputted.
-
-        # :return List[Any]: The phase data as a list.
+        :return List[Any]: The phase data as a list.
         """
         data = [
             phase.name,
@@ -113,6 +132,8 @@ class Outputter:
 
         :param List[Phase] phases: The found phases.
         """
+        if not logging.getLogger().isEnabledFor(logging.INFO):
+            return
         logging.info(
             "Phases found %d:\n%s",
             len(phases),
@@ -124,6 +145,8 @@ class Outputter:
 
         :param List[Test] tests: The found tests.
         """
+        if not logging.getLogger().isEnabledFor(logging.INFO):
+            return
         for test in tests:
             log_string: str = f"{test.name}-Tests found {len(test.phases)}: {'-' * (102 - len(test.name))}"
             for index, test_phase in enumerate(test.phases):

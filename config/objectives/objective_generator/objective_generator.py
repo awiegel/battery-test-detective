@@ -3,7 +3,7 @@
 import argparse
 import os
 
-import template  # type: ignore # pylint: disable=E0401 # pylint is checked from other directory this module is executed from.
+import template  # type: ignore
 
 
 def generate_objective_module(name: str, unit: str) -> None:

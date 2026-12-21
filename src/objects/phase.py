@@ -5,10 +5,10 @@ from typing import List, Optional, Tuple
 
 from numpy import ndarray
 
-from src.numba_optimized import (  # pylint: disable=E0611 # numba functions are compiled ahead of time and not found by pylint.
-    numba_optimized_average,
-    numba_optimized_ptp_1d,
-    numba_optimized_round,
+from src.kernels import (
+    kernel_average,
+    kernel_ptp_1d,
+    kernel_round,
 )
 from src.objects.data import Data
 from src.objects.signal_quality import Quality
@@ -24,7 +24,7 @@ class PhaseEntry:
     mean: float
     delta: float
 
-    def __init__(  # pylint: disable=R0913
+    def __init__(
         self,
         time: ndarray,
         data: ndarray,
@@ -32,17 +32,17 @@ class PhaseEntry:
         index_end: int,
         decimal_places: int = 3,
     ):
-        self.start = numba_optimized_round(data[index_start], decimal_places)
-        self.end = numba_optimized_round(data[index_end], decimal_places)
-        self.mean = numba_optimized_round(
-            numba_optimized_average(
+        self.start = kernel_round(data[index_start], decimal_places)
+        self.end = kernel_round(data[index_end], decimal_places)
+        self.mean = kernel_round(
+            kernel_average(
                 data[index_start : index_end + 1],
                 time[index_start : index_end + 1],
             ),
             decimal_places,
         )
-        self.delta = numba_optimized_round(
-            numba_optimized_ptp_1d(
+        self.delta = kernel_round(
+            kernel_ptp_1d(
                 data,
                 index_start,
                 index_end,
@@ -53,7 +53,7 @@ class PhaseEntry:
 
 
 @dataclass
-class Phase:  # pylint: disable=R0902 # number of attributes is required here.
+class Phase:
     """Class representing the phase object."""
 
     name: str
@@ -65,7 +65,7 @@ class Phase:  # pylint: disable=R0902 # number of attributes is required here.
     quality: Optional[Quality] = None
     optional: List[Tuple[str, PhaseEntry]] = field(default_factory=list)
 
-    def __init__(  # pylint: disable=R0913 # number of arguments is required here.
+    def __init__(
         self,
         phase_name: str,
         index_start: int,

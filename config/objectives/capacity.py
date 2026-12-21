@@ -29,6 +29,6 @@ class Capacity:
         ]
         time: ndarray = self.data.time[phases[1].index_start : phases[-1].index_end + 1]
         capacity: float = np.abs(
-            np.trapz(current, time) / 3600
+            np.trapezoid(current, time) / 3600
         )  # / 3600 to convert from coulombs (C) to ampere-hours (Ah)
         return Objective(capacity, self.unit, name="Capacity")

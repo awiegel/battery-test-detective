@@ -1,46 +1,27 @@
 """Module for evaluation of lithium-ion battery tests."""
 
 import argparse
-from typing import List
+from typing import TYPE_CHECKING, List
 
-try:
-    from src.arguments import ParseArguments
-    from src.filter import Filter
-    from src.logger import Logger
-    from src.objects.data import Data
-    from src.objects.phase import Phase
-    from src.objects.test import Test
-    from src.outputter import Outputter
-    from src.phase_analyzer import PhaseAnalyzer
-    from src.phase_quality_interpreter import PhaseQualityInterpreter
+from src.arguments import ParseArguments
+from src.context_interpreter import TestContextInterpreter
+from src.filter import Filter
+from src.logger import Logger
+from src.objects.battery_test import Test
+from src.objects.data import Data
+from src.objects.phase import Phase
+from src.outputter import Outputter
+from src.phase_analyzer import PhaseAnalyzer
+from src.phase_quality_interpreter import PhaseQualityInterpreter
+from src.reader import Reader
+from src.recognizer import TestRecognizer
+from src.verifier import Verifier
+
+if TYPE_CHECKING:
     from src.plotter import Plotter
-    from src.reader import Reader
-    from src.test_context_interpreter import TestContextInterpreter
-    from src.test_recognizer import TestRecognizer
-    from src.verifier import Verifier
-except (ModuleNotFoundError, ImportError):
-    # recompile if numba compiled functions are not found or not compatible with the current system
-    from src.numba_optimized_generator import numba_compile
-
-    numba_compile()
-
-    from src.arguments import ParseArguments
-    from src.filter import Filter
-    from src.logger import Logger
-    from src.objects.data import Data
-    from src.objects.phase import Phase
-    from src.objects.test import Test
-    from src.outputter import Outputter
-    from src.phase_analyzer import PhaseAnalyzer
-    from src.phase_quality_interpreter import PhaseQualityInterpreter
-    from src.plotter import Plotter
-    from src.reader import Reader
-    from src.test_context_interpreter import TestContextInterpreter
-    from src.test_recognizer import TestRecognizer
-    from src.verifier import Verifier
 
 
-class TestDetective:  # pylint: disable=R0902 # number of attributes is required here.
+class TestDetective:
     """Class for evaluation of lithium-ion battery tests."""
 
     def __init__(self) -> None:
@@ -51,12 +32,10 @@ class TestDetective:  # pylint: disable=R0902 # number of attributes is required
             self.args.no_log, self.args.log_path
         )  # initialize logger, instance is not needed
 
-        self.plotter = Plotter(
-            self.args.plot_path, self.args.plot_dimension, self.args.hide_plot
-        )
         self.outputter = Outputter(self.args.timestamp)
         self.tests: List[Test] = []
         self.phases: List[Phase] = []
+        self.plotter: "Plotter"
 
         self.data: Data = Reader.read_data(
             self.args.path, self.args.optional_data, self.args.smoothing
@@ -90,6 +69,14 @@ class TestDetective:  # pylint: disable=R0902 # number of attributes is required
     def _output_tests(self) -> None:
         """Outputs the tests."""
         self.outputter.output_tests(self.tests)
+
+    def _create_plotter(self) -> None:
+        """Creates the plotter; matplotlib is imported only when plotting."""
+        from src.plotter import Plotter  # noqa: PLC0415 - keeps matplotlib out of non-plot runs
+
+        self.plotter = Plotter(
+            self.args.plot_path, self.args.plot_dimension, self.args.hide_plot
+        )
 
     def _plot_default(self) -> None:
         """Plots the default voltage and current graph."""
@@ -163,6 +150,7 @@ class TestDetective:  # pylint: disable=R0902 # number of attributes is required
 
         # Step: Plot
         if not self.args.no_plot:
+            self._create_plotter()
             self._plot_default()
             if not self.args.no_plot_phases:
                 self._plot_phases()

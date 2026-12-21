@@ -16,9 +16,6 @@ class TestVerifier(unittest.TestCase):
     :param _type_ unittest: TestCase parent class from the unittest module.
     """
 
-    def setUp(self) -> None:
-        """Sets up the test class for the filter functions."""
-
     def test_verify_phase_indices(self) -> None:
         """Test for verify phase indices."""
         length: int = 4
